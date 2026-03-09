@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blitz Rewards Chest S0 — NFT Viewer</title>
+  <style>
+    :root {
+      --bg: #0a0d14;
+      --bg2: #111520;
+      --bg3: #181d2e;
+      --border: #2a3050;
+      --accent: #7c5cff;
+      --accent2: #ff6b35;
+      --gold: #f5b727;
+      --text: #e8ecff;
+      --muted: #7b84a3;
+      --green: #4ade80;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #0e1225 0%, #1a0e3a 50%, #0e1a2e 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .header-chest-img {
+      width: 64px;
+      height: 64px;
+      border-radius: 12px;
+      border: 2px solid var(--accent);
+      object-fit: cover;
+    }
+    .header-info h1 { font-size: 1.8rem; font-weight: 700; color: #fff; }
+    .header-info p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+    .header-links { margin-left: auto; display: flex; gap: 12px; }
+    .header-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      padding: 6px 14px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+    .header-links a:hover { color: var(--text); border-color: var(--accent); }
+
+    /* Stats bar */
+    .stats-bar {
+      display: flex;
+      gap: 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2);
+    }
+    .stat-item {
+      flex: 1;
+      padding: 20px 24px;
+      border-right: 1px solid var(--border);
+    }
+    .stat-item:last-child { border-right: none; }
+    .stat-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 6px; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; color: #fff; }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .stat-value.green { color: var(--green); }
+    .stat-value.gold { color: var(--gold); }
+
+    /* Controls */
+    .controls {
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--bg2);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .controls input {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      width: 180px;
+    }
+    .controls input:focus { outline: none; border-color: var(--accent); }
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg3);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .controls-right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+    .sort-label { color: var(--muted); font-size: 0.85rem; }
+    select {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    select:focus { outline: none; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      gap: 0;
+      padding: 0 32px;
+      background: var(--bg2);
+      border-bottom: 2px solid var(--border);
+    }
+    .tab {
+      padding: 14px 20px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+    .tab:hover { color: var(--text); }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+    /* Content */
+    .content { padding: 24px 32px; }
+
+    /* NFT Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 16px;
+    }
+    .nft-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .nft-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(124, 92, 255, 0.15);
+    }
+    .nft-card.listed { border-color: rgba(245, 183, 39, 0.4); }
+    .nft-img-wrap { position: relative; aspect-ratio: 1; overflow: hidden; background: var(--bg3); }
+    .nft-img-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .nft-img-wrap .listed-badge {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: var(--gold);
+      color: #000;
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .nft-info { padding: 10px 12px; }
+    .nft-id { font-weight: 600; font-size: 0.9rem; color: #fff; }
+    .nft-price {
+      font-size: 0.8rem;
+      color: var(--gold);
+      margin-top: 3px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nft-price .price-icon { font-size: 0.75rem; }
+    .nft-owner {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 3px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .placeholder-img {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      background: linear-gradient(135deg, #1a1060, #0e2040);
+    }
+
+    /* Pagination */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 32px;
+    }
+    .page-btn {
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg2);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .page-btn:hover, .page-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .page-info { color: var(--muted); font-size: 0.85rem; padding: 0 8px; }
+
+    /* Holders table */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    thead th {
+      text-align: left;
+      padding: 12px 16px;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid rgba(42, 48, 80, 0.4); transition: background 0.15s; }
+    tbody tr:hover { background: var(--bg3); }
+    tbody td { padding: 12px 16px; }
+    .addr { font-family: monospace; font-size: 0.82rem; color: var(--muted); }
+    .addr a { color: var(--accent); text-decoration: none; }
+    .addr a:hover { text-decoration: underline; }
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+    .rank-1 { background: #f5b727; color: #000; }
+    .rank-2 { background: #b0bec5; color: #000; }
+    .rank-3 { background: #cd7f32; color: #000; }
+    .rank-other { background: var(--bg3); color: var(--muted); }
+
+    /* Loading */
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 80px 0;
+      color: var(--muted);
+      gap: 16px;
+    }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      backdrop-filter: blur(4px);
+      padding: 20px;
+    }
+    .modal {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      max-width: 500px;
+      width: 100%;
+      overflow: hidden;
+    }
+    .modal-img { width: 100%; aspect-ratio: 1; object-fit: cover; background: var(--bg3); }
+    .modal-body { padding: 24px; }
+    .modal-title { font-size: 1.3rem; font-weight: 700; color: #fff; margin-bottom: 4px; }
+    .modal-collection { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+    .modal-traits { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+    .trait-box {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .trait-name { font-size: 0.7rem; text-transform: uppercase; color: var(--accent); letter-spacing: 0.1em; margin-bottom: 4px; }
+    .trait-val { font-size: 0.9rem; color: #fff; font-weight: 600; }
+    .trait-val.rarity { color: var(--gold); }
+    .modal-actions { display: flex; gap: 12px; }
+    .modal-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-align: center;
+      text-decoration: none;
+      display: block;
+    }
+    .modal-btn.primary { background: var(--accent); color: #fff; }
+    .modal-btn.secondary { background: var(--bg3); color: var(--text); border: 1px solid var(--border); }
+    .modal-close-btn {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+      line-height: 1;
+    }
+    .modal-wrap { position: relative; }
+
+    /* Error */
+    .error-box {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+      padding: 16px 20px;
+      border-radius: 10px;
+      margin: 20px 0;
+      font-size: 0.9rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      .header { padding: 16px 16px; flex-wrap: wrap; }
+      .header-links { margin-left: 0; }
+      .controls, .content, .tabs { padding-left: 16px; padding-right: 16px; }
+      .stats-bar { flex-wrap: wrap; }
+      .stat-item { min-width: 50%; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="header">
+  <img class="header-chest-img" src="https://api.cartridge.gg/x/arcade-main/torii/static/0x0572fe34a769058c62a66f0c4854d08ccfd21fcbb4f0b1685a1868b84c6ee266/0x0000000000000000000000000000000000000000000000000000000000000c3a/image" alt="Blitz Chest" onerror="this.style.display='none'" />
+  <div class="header-info">
+    <h1>Blitz Rewards Chest S0</h1>
+    <p>Realms: Loot Chests · Starknet · Live on-chain data</p>
+  </div>
+  <div class="header-links">
+    <a href="https://market.realms.world" target="_blank">🛒 Market</a>
+    <a href="https://blitz.realms.world" target="_blank">⚔️ Blitz</a>
+    <a href="https://starkscan.co/contract/0x0572fe34a769058c62a66f0c4854d08ccfd21fcbb4f0b1685a1868b84c6ee266" target="_blank">🔍 Explorer</a>
+  </div>
+</header>
+
+<div class="stats-bar" id="statsBar">
+  <div class="stat-item">
+    <div class="stat-label">Total Supply</div>
+    <div class="stat-value" id="statSupply">—</div>
+    <div class="stat-sub">Blitz S0 chests</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Listed</div>
+    <div class="stat-value gold" id="statListed">—</div>
+    <div class="stat-sub">available on market</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Floor Price</div>
+    <div class="stat-value gold" id="statFloor">—</div>
+    <div class="stat-sub">LORDS token</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Unique Holders</div>
+    <div class="stat-value green" id="statHolders">—</div>
+    <div class="stat-sub">wallet addresses</div>
+  </div>
+  <div class="stat-item">
+    <div class="stat-label">Season</div>
+    <div class="stat-value">S0</div>
+    <div class="stat-sub">Epoch: Season 1</div>
+  </div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('browse')">📦 Browse NFTs</div>
+  <div class="tab" onclick="switchTab('market')">💰 Market Listings</div>
+  <div class="tab" onclick="switchTab('holders')">👥 Holders</div>
+  <div class="tab" onclick="switchTab('about')">ℹ️ About</div>
+</div>
+
+<!-- Browse Tab -->
+<div id="tab-browse">
+  <div class="controls">
+    <input type="number" id="searchId" placeholder="Search by Token ID..." min="1" oninput="filterBySearch()" />
+    <button class="btn active" id="btnAll" onclick="setFilter('all')">All (886)</button>
+    <button class="btn" id="btnListed" onclick="setFilter('listed')">Listed</button>
+    <button class="btn" id="btnUnlisted" onclick="setFilter('unlisted')">Unlisted</button>
+    <div class="controls-right">
+      <span class="sort-label">Sort:</span>
+      <select id="sortSelect" onchange="applySort()">
+        <option value="id_asc">ID ↑</option>
+        <option value="id_desc">ID ↓</option>
+        <option value="price_asc">Price ↑</option>
+        <option value="price_desc">Price ↓</option>
+      </select>
+      <span class="sort-label" style="margin-left:8px">Page size:</span>
+      <select id="pageSizeSelect" onchange="setPageSize()">
+        <option value="48">48</option>
+        <option value="96">96</option>
+        <option value="24">24</option>
+      </select>
+    </div>
+  </div>
+  <div class="content">
+    <div id="browseLoading" class="loading"><div class="spinner"></div><div>Loading Blitz S0 chests from on-chain data…</div></div>
+    <div id="browseError" class="error-box" style="display:none"></div>
+    <div class="grid" id="grid"></div>
+    <div class="pagination" id="pagination"></div>
+  </div>
+</div>
+
+<!-- Market Tab -->
+<div id="tab-market" style="display:none">
+  <div class="content">
+    <div id="marketLoading" class="loading" style="display:none"><div class="spinner"></div><div>Loading listings…</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Token</th>
+            <th>Price (LORDS)</th>
+            <th>Seller</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="marketTableBody"></tbody>
+      </table>
+    </div>
+    <div id="marketEmpty" style="display:none;text-align:center;padding:40px;color:var(--muted)">No listings found</div>
+  </div>
+</div>
+
+<!-- Holders Tab -->
+<div id="tab-holders" style="display:none">
+  <div class="content">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Address</th>
+            <th>Chests Held</th>
+            <th>% of Supply</th>
+          </tr>
+        </thead>
+        <tbody id="holdersTableBody"></tbody>
+      </table>
+    </div>
+    <div id="holdersLoading" class="loading" style="display:none"><div class="spinner"></div><div>Loading holders…</div></div>
+  </div>
+</div>
+
+<!-- About Tab -->
+<div id="tab-about" style="display:none">
+  <div class="content" style="max-width:700px">
+    <div style="background:var(--bg2);border:1px solid var(--border);border-radius:12px;padding:28px;line-height:1.8">
+      <h2 style="color:#fff;margin-bottom:16px">About Blitz Rewards Chest S0</h2>
+      <p style="color:var(--muted);margin-bottom:16px">
+        The <strong style="color:var(--text)">Blitz Rewards Chest S0</strong> is an NFT awarded to participants of <em>Realms: Blitz</em> Season 0 — the inaugural competitive season of the onchain strategy game built by BibliothecaDAO on Starknet.
+      </p>
+      <p style="color:var(--muted);margin-bottom:16px">
+        These chests are part of the <strong style="color:var(--text)">Realms: Loot Chests</strong> collection and can be opened to reveal in-game rewards. Each chest is an ERC-721 NFT on Starknet.
+      </p>
+      <div style="background:var(--bg3);border-radius:8px;padding:16px;margin-bottom:16px;font-family:monospace;font-size:0.82rem">
+        <div style="color:var(--muted);margin-bottom:4px">CONTRACT ADDRESS (Starknet)</div>
+        <div style="color:var(--accent);word-break:break-all">0x0572fe34a769058c62a66f0c4854d08ccfd21fcbb4f0b1685a1868b84c6ee266</div>
+      </div>
+      <div style="background:var(--bg3);border-radius:8px;padding:16px;margin-bottom:20px">
+        <table style="width:100%;font-size:0.9rem">
+          <tr><td style="color:var(--muted);padding:6px 0">Chain</td><td style="color:#fff;text-align:right">Starknet Mainnet</td></tr>
+          <tr><td style="color:var(--muted);padding:6px 0">Type</td><td style="color:#fff;text-align:right">ERC-721</td></tr>
+          <tr><td style="color:var(--muted);padding:6px 0">Total S0 Supply</td><td style="color:#fff;text-align:right">886</td></tr>
+          <tr><td style="color:var(--muted);padding:6px 0">Epoch</td><td style="color:#fff;text-align:right">Season 1</td></tr>
+          <tr><td style="color:var(--muted);padding:6px 0">ID Trait</td><td style="color:#fff;text-align:right">Blitz Rewards (S0)</td></tr>
+          <tr><td style="color:var(--muted);padding:6px 0">Data Source</td><td style="color:#fff;text-align:right">Torii Indexer (Cartridge)</td></tr>
+        </table>
+      </div>
+      <h3 style="color:#fff;margin-bottom:12px">Rarity Note</h3>
+      <p style="color:var(--muted)">
+        All Blitz S0 chests share the same on-chain metadata (Epoch: Season 1, ID: Blitz Rewards (S0)) — rarity is determined by relative scarcity: 886 S0 chests vs 2,244 Eternum chests in the same collection, making S0 chests ~28% rarer by supply.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modal" style="display:none" onclick="closeModal(event)">
+  <div class="modal modal-wrap">
+    <button class="modal-close-btn" onclick="closeModalDirect()">×</button>
+    <img class="modal-img" id="modalImg" src="" alt="" />
+    <div class="modal-body">
+      <div class="modal-title" id="modalTitle"></div>
+      <div class="modal-collection">Realms: Loot Chests · Starknet</div>
+      <div class="modal-traits" id="modalTraits"></div>
+      <div class="modal-actions">
+        <a class="modal-btn primary" id="modalMarketLink" href="#" target="_blank">🛒 View on Market</a>
+        <a class="modal-btn secondary" id="modalScanLink" href="#" target="_blank">🔍 StarkScan</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const CONTRACT = '0x0572fe34a769058c62a66f0c4854d08ccfd21fcbb4f0b1685a1868b84c6ee266';
+const TORII = 'https://api.cartridge.gg/x/arcade-main/torii/sql';
+const IMG_BASE = `https://api.cartridge.gg/x/arcade-main/torii/static/${CONTRACT}`;
+const MARKET_BASE = `https://market.realms.world/collections/${CONTRACT}`;
+const SCAN_BASE = `https://starkscan.co/nft/${CONTRACT}`;
+const WAD = BigInt('1000000000000000000');
+
+let allTokens = [];        // {id, tokenId, price, listed, owner, priceRaw}
+let filteredTokens = [];
+let pageSize = 48;
+let currentPage = 1;
+let currentFilter = 'all';
+let currentSort = 'id_asc';
+let searchVal = '';
+let holders = [];
+let listings = [];
+
+async function toriiQuery(sql) {
+  const url = `${TORII}?query=${encodeURIComponent(sql)}`;
+  const res = await fetch(url);
+  const json = await res.json();
+  if (json.error) throw new Error(json.error.message);
+  return json;
+}
+
+function padTokenId(id) {
+  return '0x' + id.toString(16).padStart(64, '0');
+}
+
+function tokenImgUrl(tokenIdHex) {
+  return `${IMG_BASE}/${tokenIdHex}/image`;
+}
+
+function shortAddr(addr) {
+  if (!addr) return '—';
+  return addr.slice(0, 6) + '...' + addr.slice(-4);
+}
+
+async function loadAll() {
+  try {
+    // 1. Load Blitz S0 token IDs
+    const blitzRows = await toriiQuery(`
+      SELECT DISTINCT token_id FROM token_attributes
+      WHERE token_id LIKE '${CONTRACT}%'
+        AND trait_name = 'ID'
+        AND trait_value = 'Blitz Rewards (S0)'
+    `);
+
+    // Parse to numeric IDs
+    const tokenNums = blitzRows.map(r => {
+      const hex = r.token_id.split(':')[1];
+      return { id: parseInt(hex, 16), tokenIdHex: hex };
+    }).sort((a, b) => a.id - b.id);
+
+    // 2. Load listings (active) for this contract
+    const listingRows = await toriiQuery(`
+      SELECT "order.token_id", MIN("order.price") as min_price
+      FROM "ARCADE-Listing"
+      WHERE "order.collection" = '${CONTRACT}'
+        AND "order.status" = 1
+      GROUP BY "order.token_id"
+    `);
+
+    const listingMap = {};
+    let floorRaw = null;
+    for (const r of listingRows) {
+      const num = parseInt(r['order.token_id'], 16);
+      const price = BigInt(r.min_price);
+      listingMap[num] = price;
+      if (floorRaw === null || price < floorRaw) floorRaw = price;
+    }
+
+    // 3. Load holder balances (balance > 0)
+    const balanceRows = await toriiQuery(`
+      SELECT account_address, token_id
+      FROM token_balances
+      WHERE contract_address = '${CONTRACT}'
+        AND balance != '0x0000000000000000000000000000000000000000000000000000000000000000'
+    `);
+
+    const holderMap = {};
+    const ownerByToken = {};
+    for (const r of balanceRows) {
+      const tokenNum = parseInt(r.token_id.split(':')[1], 16);
+      const addr = r.account_address;
+      ownerByToken[tokenNum] = addr;
+      holderMap[addr] = (holderMap[addr] || 0) + 1;
+    }
+
+    // Build holders list
+    holders = Object.entries(holderMap)
+      .map(([addr, count]) => ({ addr, count }))
+      .sort((a, b) => b.count - a.count);
+
+    // Build token list
+    allTokens = tokenNums.map(t => {
+      const listed = t.id in listingMap;
+      const priceRaw = listed ? listingMap[t.id] : null;
+      const owner = ownerByToken[t.id] || null;
+      return {
+        id: t.id,
+        tokenIdHex: t.tokenIdHex,
+        listed,
+        priceRaw,
+        priceDisplay: priceRaw ? formatPrice(priceRaw) : null,
+        owner
+      };
+    });
+
+    listings = allTokens
+      .filter(t => t.listed)
+      .sort((a, b) => (a.priceRaw < b.priceRaw ? -1 : 1));
+
+    // Update stats
+    document.getElementById('statSupply').textContent = tokenNums.length.toLocaleString();
+    document.getElementById('statListed').textContent = Object.keys(listingMap).length.toLocaleString();
+    document.getElementById('statFloor').textContent = floorRaw ? formatPrice(floorRaw) : '—';
+    document.getElementById('statHolders').textContent = Object.keys(holderMap).length.toLocaleString();
+    document.getElementById('btnAll').textContent = `All (${tokenNums.length})`;
+    document.getElementById('btnListed').textContent = `Listed (${Object.keys(listingMap).length})`;
+    document.getElementById('btnUnlisted').textContent = `Unlisted (${tokenNums.length - Object.keys(listingMap).length})`;
+
+    // Render
+    document.getElementById('browseLoading').style.display = 'none';
+    applyFilters();
+    renderHolders();
+    renderMarketTable();
+
+  } catch (e) {
+    document.getElementById('browseLoading').style.display = 'none';
+    document.getElementById('browseError').style.display = 'block';
+    document.getElementById('browseError').textContent = `Error loading data: ${e.message}`;
+  }
+}
+
+function formatPrice(priceRaw) {
+  const lords = Number(priceRaw * 100n / WAD) / 100;
+  return lords.toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' LORDS';
+}
+
+function applyFilters() {
+  let tokens = [...allTokens];
+
+  // Search
+  if (searchVal) {
+    tokens = tokens.filter(t => t.id.toString().includes(searchVal));
+  }
+
+  // Filter
+  if (currentFilter === 'listed') tokens = tokens.filter(t => t.listed);
+  else if (currentFilter === 'unlisted') tokens = tokens.filter(t => !t.listed);
+
+  // Sort
+  if (currentSort === 'id_asc') tokens.sort((a, b) => a.id - b.id);
+  else if (currentSort === 'id_desc') tokens.sort((a, b) => b.id - a.id);
+  else if (currentSort === 'price_asc') {
+    tokens.sort((a, b) => {
+      if (!a.priceRaw && !b.priceRaw) return a.id - b.id;
+      if (!a.priceRaw) return 1;
+      if (!b.priceRaw) return -1;
+      return a.priceRaw < b.priceRaw ? -1 : 1;
+    });
+  }
+  else if (currentSort === 'price_desc') {
+    tokens.sort((a, b) => {
+      if (!a.priceRaw && !b.priceRaw) return a.id - b.id;
+      if (!a.priceRaw) return 1;
+      if (!b.priceRaw) return -1;
+      return b.priceRaw < a.priceRaw ? -1 : 1;
+    });
+  }
+
+  filteredTokens = tokens;
+  currentPage = 1;
+  renderGrid();
+}
+
+function renderGrid() {
+  const grid = document.getElementById('grid');
+  const pag = document.getElementById('pagination');
+  const total = filteredTokens.length;
+  const totalPages = Math.ceil(total / pageSize);
+  const start = (currentPage - 1) * pageSize;
+  const page = filteredTokens.slice(start, start + pageSize);
+
+  if (total === 0) {
+    grid.innerHTML = '<div style="color:var(--muted);padding:40px;text-align:center;grid-column:1/-1">No chests found</div>';
+    pag.innerHTML = '';
+    return;
+  }
+
+  grid.innerHTML = page.map(t => {
+    const imgUrl = tokenImgUrl(t.tokenIdHex);
+    return `<div class="nft-card${t.listed ? ' listed' : ''}" onclick="openModal(${t.id})">
+      <div class="nft-img-wrap">
+        <img src="${imgUrl}" alt="Chest #${t.id}" loading="lazy" onerror="this.style.display='none';this.parentNode.querySelector('.placeholder-img').style.display='flex'" />
+        <div class="placeholder-img" style="display:none">📦</div>
+        ${t.listed ? '<span class="listed-badge">FOR SALE</span>' : ''}
+      </div>
+      <div class="nft-info">
+        <div class="nft-id">#${t.id}</div>
+        ${t.priceDisplay ? `<div class="nft-price"><span class="price-icon">🏆</span>${t.priceDisplay}</div>` : ''}
+        ${t.owner ? `<div class="nft-owner">${shortAddr(t.owner)}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  // Pagination
+  if (totalPages <= 1) { pag.innerHTML = ''; return; }
+  let pagHtml = '';
+  const prevDisabled = currentPage === 1;
+  const nextDisabled = currentPage === totalPages;
+  pagHtml += `<div class="page-btn${prevDisabled ? ' disabled' : ''}" onclick="${prevDisabled ? '' : 'goPage(' + (currentPage-1) + ')'}" style="${prevDisabled ? 'opacity:0.3;cursor:default' : ''}">‹</div>`;
+
+  const pages = getPaginationPages(currentPage, totalPages);
+  for (const p of pages) {
+    if (p === '...') pagHtml += `<div class="page-info">…</div>`;
+    else pagHtml += `<div class="page-btn${p === currentPage ? ' active' : ''}" onclick="goPage(${p})">${p}</div>`;
+  }
+
+  pagHtml += `<div class="page-btn${nextDisabled ? ' disabled' : ''}" onclick="${nextDisabled ? '' : 'goPage(' + (currentPage+1) + ')'}" style="${nextDisabled ? 'opacity:0.3;cursor:default' : ''}">›</div>`;
+  pagHtml += `<div class="page-info">${total} tokens · page ${currentPage}/${totalPages}</div>`;
+  pag.innerHTML = pagHtml;
+}
+
+function getPaginationPages(cur, total) {
+  if (total <= 7) return Array.from({length: total}, (_,i) => i+1);
+  const pages = [];
+  if (cur <= 4) {
+    pages.push(...[1,2,3,4,5], '...', total);
+  } else if (cur >= total - 3) {
+    pages.push(1, '...', total-4, total-3, total-2, total-1, total);
+  } else {
+    pages.push(1, '...', cur-1, cur, cur+1, '...', total);
+  }
+  return pages;
+}
+
+function goPage(p) {
+  currentPage = p;
+  renderGrid();
+  window.scrollTo(0, 0);
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  ['all','listed','unlisted'].forEach(x => {
+    document.getElementById('btn' + x.charAt(0).toUpperCase() + x.slice(1)).classList.toggle('active', x === f);
+  });
+  applyFilters();
+}
+
+function applySort() {
+  currentSort = document.getElementById('sortSelect').value;
+  applyFilters();
+}
+
+function setPageSize() {
+  pageSize = parseInt(document.getElementById('pageSizeSelect').value);
+  applyFilters();
+}
+
+function filterBySearch() {
+  searchVal = document.getElementById('searchId').value.trim();
+  applyFilters();
+}
+
+function switchTab(tab) {
+  ['browse','market','holders','about'].forEach(t => {
+    document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+    document.querySelectorAll('.tab').forEach((el, i) => {
+      const names = ['browse','market','holders','about'];
+      el.classList.toggle('active', names[i] === tab);
+    });
+  });
+}
+
+function openModal(id) {
+  const t = allTokens.find(x => x.id === id);
+  if (!t) return;
+  const paddedHex = padTokenId(id);
+  document.getElementById('modalImg').src = tokenImgUrl(t.tokenIdHex);
+  document.getElementById('modalTitle').textContent = `Blitz Rewards Chest S0 #${id}`;
+  document.getElementById('modalMarketLink').href = `${MARKET_BASE}/${paddedHex}`;
+  document.getElementById('modalScanLink').href = `${SCAN_BASE}/${paddedHex}`;
+
+  const traits = [
+    { name: 'Epoch', val: 'Season 1' },
+    { name: 'ID', val: 'Blitz Rewards (S0)' },
+    { name: 'Token #', val: id.toString() },
+    { name: 'Status', val: t.listed ? `Listed: ${t.priceDisplay}` : 'Unlisted', gold: t.listed },
+  ];
+  if (t.owner) traits.push({ name: 'Owner', val: shortAddr(t.owner) });
+
+  document.getElementById('modalTraits').innerHTML = traits.map(tr =>
+    `<div class="trait-box">
+      <div class="trait-name">${tr.name}</div>
+      <div class="trait-val${tr.gold ? ' rarity' : ''}">${tr.val}</div>
+    </div>`
+  ).join('');
+
+  document.getElementById('modal').style.display = 'flex';
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modal')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modal').style.display = 'none';
+}
+
+function renderHolders() {
+  const supply = allTokens.length || 886;
+  const tbody = document.getElementById('holdersTableBody');
+  tbody.innerHTML = holders.slice(0, 100).map((h, i) => {
+    const rank = i + 1;
+    const rankClass = rank === 1 ? 'rank-1' : rank === 2 ? 'rank-2' : rank === 3 ? 'rank-3' : 'rank-other';
+    const pct = ((h.count / supply) * 100).toFixed(1);
+    const scanUrl = `https://starkscan.co/contract/${h.addr}`;
+    return `<tr>
+      <td><span class="rank-badge ${rankClass}">${rank}</span></td>
+      <td class="addr"><a href="${scanUrl}" target="_blank">${h.addr}</a></td>
+      <td><strong>${h.count}</strong></td>
+      <td>${pct}%</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderMarketTable() {
+  const tbody = document.getElementById('marketTableBody');
+  if (listings.length === 0) {
+    document.getElementById('marketEmpty').style.display = 'block';
+    return;
+  }
+  tbody.innerHTML = listings.map((t, i) => {
+    const paddedHex = padTokenId(t.id);
+    const marketUrl = `${MARKET_BASE}/${paddedHex}`;
+    return `<tr>
+      <td>${i + 1}</td>
+      <td>
+        <a href="${marketUrl}" target="_blank" style="color:var(--accent);text-decoration:none;font-weight:600">#${t.id}</a>
+      </td>
+      <td style="color:var(--gold);font-weight:600">${t.priceDisplay}</td>
+      <td class="addr"><a href="https://starkscan.co/contract/${t.owner}" target="_blank">${shortAddr(t.owner)}</a></td>
+      <td>
+        <a href="${marketUrl}" target="_blank" class="btn" style="display:inline-block;font-size:0.8rem;padding:4px 12px">Buy</a>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+// Init
+loadAll();
+</script>
+</body>
+</html>
